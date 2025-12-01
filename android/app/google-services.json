@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "337801810742",
+    "project_id": "vr-share-alexander",
+    "storage_bucket": "vr-share-alexander.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:337801810742:android:956ae9ce7244ed459d1997",
+        "android_client_info": {
+          "package_name": "com.example.vr_share"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAEF_PnIqMjv1T-A0AhLPqtKXZL7tPj364"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
