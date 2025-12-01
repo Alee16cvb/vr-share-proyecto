@@ -4,59 +4,72 @@ import '../models/visor_model.dart';
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // HU-C1 & RF1: Obtener visores disponibles (tiempo real)
+  // HU-C1 & HU-E4: Leer visores en tiempo real
   Stream<List<Visor>> getVisores() {
     return _db.collection('visores').snapshots().map((snapshot) {
       return snapshot.docs.map((doc) => Visor.fromMap(doc.data(), doc.id)).toList();
     });
   }
 
-  // HU-C1: Crear Reserva
-  Future<void> crearReserva(String visorId, String usuarioId, DateTime fecha) async {
+  // HU-C4: Ver historial de préstamos (Filtrado por usuario)
+  Stream<QuerySnapshot> getHistorialUsuario(String usuarioId) {
+    return _db.collection('reservas')
+        .where('usuario_id', isEqualTo: usuarioId)
+        .orderBy('fecha_inicio', descending: true)
+        .snapshots();
+  }
+
+  // HU-C1: Reservar (RF1)
+  Future<void> reservarVisor(String visorId, String usuarioId) async {
     await _db.collection('reservas').add({
       'visor_id': visorId,
       'usuario_id': usuarioId,
-      'fecha_inicio': Timestamp.fromDate(fecha),
-      'checklist_limpieza_validado': false,
+      'fecha_inicio': Timestamp.now(),
+      'estado_reserva': 'Activa'
     });
-    // Actualizar estado del visor a Prestado
     await _db.collection('visores').doc(visorId).update({'estado': 'Prestado'});
   }
 
-  // HU-C3 & RF3: Crear Ticket de Falla
-  Future<void> reportarFalla(String visorId, String descripcion) async {
+  // HU-C3: Reportar Fallas (RF3)
+  Future<void> crearTicket(String visorId, String descripcion) async {
     await _db.collection('tickets').add({
       'visor_id': visorId,
       'descripcion': descripcion,
       'fecha': Timestamp.now(),
-      'estado': 'Abierto',
+      'estado': 'Pendiente',
+      'evidencia': 'url_imagen_dummy' // Simulación de adjuntar evidencia
     });
+    // Opcional: Cambiar estado del visor a Mantenimiento
+    await _db.collection('visores').doc(visorId).update({'estado': 'Mantenimiento'});
   }
 
-  // HU-E1: Asignar Software (Técnico)
-  Future<void> agregarSoftware(String visorId, String nuevoSoftware) async {
+  // HU-E1: Registrar Apps (RF1, RF6)
+  Future<void> instalarApp(String visorId, String nombreApp) async {
     await _db.collection('visores').doc(visorId).update({
-      'software_instalado': FieldValue.arrayUnion([nuevoSoftware])
+      'software_instalado': FieldValue.arrayUnion([nombreApp])
     });
   }
 
-  // HU-E3: Bloquear por Firmware
-  Future<void> bloquearVisor(String visorId) async {
+  // HU-E2: Validar Limpieza y Devolución (RF2)
+  Future<void> validarLimpiezaYDevolucion(String visorId) async {
+    await _db.collection('visores').doc(visorId).update({
+      'estado': 'Disponible', // Vuelve a estar listo
+    });
+  }
+
+  // HU-E3: Bloquear por Firmware (RF4)
+  Future<void> bloquearPorFirmware(String visorId) async {
     await _db.collection('visores').doc(visorId).update({
       'estado': 'Bloqueado',
       'firmware_status': 'Pendiente'
     });
   }
-  
-  // HU-E2: Validar limpieza y finalizar préstamo
-  Future<void> validarDevolucion(String visorId) async {
-    // 1. Buscamos la reserva activa (esto es simplificado para el MVP)
-    // En un sistema real buscaríamos la reserva específica por ID.
-    
-    // 2. Liberamos el visor
+
+  // NUEVO: Función para Desbloquear (Valor Agregado para Admin)
+  Future<void> desbloquearVisor(String visorId) async {
     await _db.collection('visores').doc(visorId).update({
-      'estado': 'Disponible',
-      'aula': 'Almacén Central' // Retorna al almacén
+      'estado': 'Disponible', // Lo regresa a la circulación
+      'firmware_status': 'Ok' // Asumimos que ya se arregló
     });
   }
 }
